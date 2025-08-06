@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurant Menu</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f8f9fa;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #343a40;
+      color: white;
+      padding: 1rem;
+    }
+    .cart {
+      cursor: pointer;
+      position: relative;
+    }
+    .cart span {
+      background: red;
+      border-radius: 50%;
+      padding: 0.2rem 0.5rem;
+      position: absolute;
+      top: -10px;
+      right: -10px;
+    }
+    .filter-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 1rem;
+    }
+    .filter-buttons button {
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      cursor: pointer;
+      border: none;
+      background-color: #007bff;
+      color: white;
+      border-radius: 5px;
+    }
+    #menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1rem;
+      padding: 1rem;
+    }
+    .menu-item {
+      background: white;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    .menu-item h3 {
+      margin: 0.5rem 0;
+    }
+    .menu-item button {
+      margin-top: 0.5rem;
+      padding: 0.5rem;
+      background: green;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #cart-modal {
+      position: fixed;
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: white;
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      z-index: 1000;
+    }
+    #cart-modal.hidden {
+      display: none;
+    }
+    #cart-modal ul {
+      list-style: none;
+      padding: 0;
+    }
+    #cart-modal ul li {
+      margin: 0.5rem 0;
+    }
+    #cart-modal button {
+      margin-top: 1rem;
+      padding: 0.5rem 1rem;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #cart-modal .close-btn {
+      background: #dc3545;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Restaurant Menu</h1>
+    <div class="cart" id="cart-icon">🛒 Cart <span id="cart-count">0</span></div>
+  </header>
+
+  <div class="filter-buttons">
+    <button class="filter-btn" data-category="starters">Starters</button>
+    <button class="filter-btn" data-category="main">Main Course</button>
+    <button class="filter-btn" data-category="desserts">Desserts</button>
+    <button class="filter-btn" data-category="cooldrinks">Cool Drinks</button>
+  </div>
+
+  <div id="menu"></div>
+
+  <div id="cart-modal" class="hidden">
+    <h2>Your Cart</h2>
+    <ul id="cart-items"></ul>
+    <p>Total: ₹<span id="cart-total">0</span></p>
+    <button onclick="orderNow()">Order Now</button>
+    <button class="close-btn" onclick="closeCart()">Close</button>
+  </div>
+
+  <script>
+    const menuItems = [
+      { name: "Mutton Soup", category: "starters", description: "Slow-cooked mutton broth.", price: 150 },
+      { name: "Chicken Soup", category: "starters", description: "Healthy chicken soup with spices.", price: 130 },
+      { name: "Chicken Manchuria", category: "starters", description: "Crispy manchurian in Indo-Chinese sauce.", price: 180 },
+      { name: "Veg Manchuria", category: "starters", description: "Crispy veg balls in manchurian gravy.", price: 160 },
+      { name: "Chicken 65", category: "starters", description: "Spicy fried chicken cubes.", price: 190 },
+      { name: "Chicken Fry", category: "starters", description: "South Indian style dry chicken fry.", price: 200 },
+      { name: "Fried Chicken", category: "starters", description: "Crispy golden fried chicken.", price: 220 },
+      { name: "Kaju Chicken", category: "starters", description: "Chicken cooked with rich cashew masala.", price: 230 },
+
+      { name: "Mutton Biryani", category: "main", description: "Spicy aromatic mutton biryani.", price: 300 },
+      { name: "Paneer Biryani", category: "main", description: "Vegetarian biryani with spiced paneer.", price: 260 },
+      { name: "Chicken 65 Biryani", category: "main", description: "Biryani topped with Chicken 65 pieces.", price: 290 },
+      { name: "Mutton Juicy Biryani", category: "main", description: "Juicy, tender mutton biryani.", price: 320 },
+      { name: "Prawns Biryani", category: "main", description: "Biryani cooked with spicy prawns.", price: 310 },
+      { name: "Fish Biryani", category: "main", description: "Delicately cooked fish biryani.", price: 280 },
+
+      { name: "Strawberry Ice Cream", category: "desserts", description: "Fresh and fruity ice cream.", price: 90 },
+      { name: "Vanilla Ice Cream", category: "desserts", description: "Classic vanilla scoop.", price: 80 },
+      { name: "Butterscotch Ice Cream", category: "desserts", description: "Creamy butterscotch delight.", price: 90 },
+      { name: "Chocolate Ice Cream", category: "desserts", description: "Rich chocolate flavor.", price: 90 },
+      { name: "Dark Forest Cake", category: "desserts", description: "Chocolate layered black forest.", price: 120 },
+
+      { name: "Sprite", category: "cooldrinks", description: "Chilled lemon-flavored soda.", price: 40 },
+      { name: "Thumbs Up", category: "cooldrinks", description: "Strong fizzy cola drink.", price: 40 },
+      { name: "Coca-Cola", category: "cooldrinks", description: "Refreshing cola beverage.", price: 40 },
+      { name: "Water Bottle", category: "cooldrinks", description: "500ml mineral water.", price: 20 },
+      { name: "Lemon Juice", category: "cooldrinks", description: "Fresh lemon drink with mint.", price: 50 },
+      { name: "Pineapple Juice", category: "cooldrinks", description: "Chilled pineapple delight.", price: 60 },
+    ];
+
+    const menuContainer = document.getElementById("menu");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+    const cartIcon = document.getElementById("cart-icon");
+    const cartCount = document.getElementById("cart-count");
+    const cartModal = document.getElementById("cart-modal");
+    const cartItems = document.getElementById("cart-items");
+    const cartTotal = document.getElementById("cart-total");
+
+    let cart = [];
+
+    function displayMenu(category) {
+      menuContainer.innerHTML = "";
+      if (category === "all") return;
+      const filteredItems = menuItems.filter(item => item.category === category);
+      filteredItems.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "menu-item";
+        div.innerHTML = `
+          <h3>${item.name}</h3>
+          <p>${item.description}</p>
+          <p><strong>₹${item.price}</strong></p>
+          <button onclick="addToCart('${item.name}', ${item.price})">Add to Cart</button>
+        `;
+        menuContainer.appendChild(div);
+      });
+    }
+
+    function addToCart(name, price) {
+      const existing = cart.find(item => item.name === name);
+      if (existing) {
+        existing.quantity++;
+      } else {
+        cart.push({ name, price, quantity: 1 });
+      }
+      updateCartCount();
+    }
+
+    function removeFromCart(name) {
+      const index = cart.findIndex(item => item.name === name);
+      if (index > -1) {
+        if (cart[index].quantity > 1) {
+          cart[index].quantity--;
+        } else {
+          cart.splice(index, 1);
+        }
+      }
+      updateCartCount();
+      showCart();
+    }
+
+    function updateCartCount() {
+      const count = cart.reduce((total, item) => total + item.quantity, 0);
+      cartCount.textContent = count;
+    }
+
+    function showCart() {
+      cartItems.innerHTML = "";
+      let total = 0;
+      cart.forEach(item => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          ${item.name} x ${item.quantity} – ₹${item.price * item.quantity}
+          <button onclick="removeFromCart('${item.name}')">−</button>
+        `;
+        cartItems.appendChild(li);
+        total += item.price * item.quantity;
+      });
+      cartTotal.textContent = total;
+      cartModal.classList.remove("hidden");
+    }
+
+    function closeCart() {
+      cartModal.classList.add("hidden");
+    }
+
+    function orderNow() {
+      if (cart.length === 0) {
+        alert("🛒 Your cart is empty!");
+        return;
+      }
+      alert("✅ Order placed! Thank you.");
+      cart = [];
+      updateCartCount();
+      closeCart();
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const category = btn.getAttribute("data-category");
+        displayMenu(category);
+      });
+    });
+
+    cartIcon.addEventListener("click", showCart);
+
+    window.onload = () => {
+      displayMenu("all");
+    };
+  </script>
+</body>
+</html>
